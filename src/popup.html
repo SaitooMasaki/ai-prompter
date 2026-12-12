@@ -62,12 +62,14 @@
         </div>
         <div id="pro-status" class="plan-card pro hidden">
           <div class="plan-name">✓ Pro Plan</div>
-          <div class="plan-desc">Unlimited prompts · Variables</div>
+          <div class="plan-desc">Lifetime · Unlimited prompts</div>
+          <div id="pro-key" class="plan-desc"></div>
         </div>
       </div>
+      <div id="license-notice" class="license-msg error hidden"></div>
       <div class="form-group" id="license-section">
         <label>License Key</label>
-        <input id="license-input" placeholder="AIPRO-XXXX-XXXX-XXXX" />
+        <input id="license-input" placeholder="AIPRM-XXXX-XXXX-XXXX-XXXX" />
         <button id="activate-btn" class="primary" style="margin-top:8px">Activate</button>
         <div id="license-msg" class="license-msg hidden"></div>
       </div>
@@ -75,11 +77,14 @@
         <button id="deactivate-btn" class="danger" style="width:100%">Remove License</button>
       </div>
       <div class="settings-footer">
-        <a href="https://saitoomasaki.lemonsqueezy.com/checkout/buy/feeee27b-b5fc-4a77-b1b3-999e812da6fa" target="_blank">Get Pro →</a>
+        <a id="get-pro-link" class="hidden" href="#" target="_blank" rel="noopener">Get Pro (one-time purchase) →</a>
       </div>
     </div>
   </div>
 
+  <script src="licensing/license-client.classic.js"></script>
+  <script src="licensing/license-config.js"></script>
+  <script src="licensing/license.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

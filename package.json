@@ -1,0 +1,11 @@
+{
+  "name": "ai-prompter",
+  "version": "0.3.0",
+  "private": true,
+  "description": "AIPrompter Chrome extension",
+  "scripts": {
+    "test": "node --test tests/license.test.js",
+    "build": "node scripts/build-zip.js",
+    "build:sandbox": "node scripts/build-zip.js --allow-sandbox"
+  }
+}

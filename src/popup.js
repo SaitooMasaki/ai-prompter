@@ -13,32 +13,43 @@ const DEFAULT_PROMPTS = [
 let prompts = [];
 let editingId = null;
 let proActive = false;
+let promptsLoaded = false; // プロンプト読み込み前に一覧を描くと「空」が一瞬出るため
+
+// ---- Logger ----
+// console を直接使わず、ここを経由する（接頭辞を付けて拡張のログだと分かるようにする）
+const logger = {
+  info: (...args) => console.info('[AIPrompter]', ...args),
+  warn: (...args) => console.warn('[AIPrompter]', ...args),
+  error: (...args) => console.error('[AIPrompter]', ...args)
+};
 
 // ---- Pro / License ----
-const LS_PRODUCT_ID = 1073861;
+// 判定は src/licensing/license.js（license-api + Stripe）に任せる。ここは表示と操作だけ。
 
-async function validateKeyWithAPI(key) {
-  try {
-    const res = await fetch('https://api.lemonsqueezy.com/v1/licenses/validate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ license_key: key })
+/** 保存済みの状態から Pro かどうかを読む（通信しない） */
+function loadProStatus(cb) {
+  AIPrompterLicense.getStatus()
+    .then(status => {
+      proActive = status.isPro;
+      cb(proActive);
+    })
+    .catch(err => {
+      logger.error('ライセンス状態の読み込みに失敗しました', err);
+      proActive = false;
+      cb(false);
     });
-    if (!res.ok) return false;
-    const data = await res.json();
-    // 正しいProductのキーか確認
-    return data.valid === true && data.meta?.product_id === LS_PRODUCT_ID;
-  } catch {
-    return false;
-  }
 }
 
-function loadProStatus(cb) {
-  chrome.storage.local.get(['licenseKey', 'proVerified'], result => {
-    // キャッシュ済みの検証結果を使う（オフライン対応）
-    proActive = result.proVerified === true && !!result.licenseKey;
-    cb(proActive);
-  });
+/** 最後の検証から 24 時間たっていれば裏で再検証し、結果が変わったら描画し直す */
+function revalidateInBackground() {
+  AIPrompterLicense.revalidateIfNeeded(false)
+    .then(status => {
+      if (status.isPro !== proActive) {
+        proActive = status.isPro;
+        if (promptsLoaded) renderAll(proActive);
+      }
+    })
+    .catch(err => logger.warn('ライセンスの再検証に失敗しました', err));
 }
 
 // ---- Storage ----
@@ -55,6 +66,7 @@ function loadPrompts() {
       return p;
     });
     if (updated) savePrompts();
+    promptsLoaded = true;
     loadProStatus(isPro => renderAll(isPro));
   });
 }
@@ -160,18 +172,58 @@ document.getElementById('content-input').addEventListener('input', e => {
 });
 
 // ---- Settings ----
-function openSettings() {
-  chrome.storage.local.get(['licenseKey', 'proVerified'], result => {
-    const isPro = result.proVerified === true && !!result.licenseKey;
+function showLicenseMsg(text, kind) {
+  const msg = document.getElementById('license-msg');
+  msg.textContent = text;
+  msg.className = `license-msg ${kind}`;
+  msg.classList.remove('hidden');
+}
 
-    document.getElementById('free-status').classList.toggle('hidden', isPro);
-    document.getElementById('pro-status').classList.toggle('hidden', !isPro);
-    document.getElementById('license-section').classList.toggle('hidden', isPro);
-    document.getElementById('deactivate-section').classList.toggle('hidden', !isPro);
-    document.getElementById('license-input').value = '';
-    document.getElementById('license-msg').classList.add('hidden');
-    showView('settings');
-  });
+function maskKey(key) {
+  if (!key) return '';
+  return key.length <= 10 ? key : `${key.slice(0, 6)}…${key.slice(-4)}`;
+}
+
+/** 設定画面のライセンス表示を、保存済みの状態から描き直す */
+async function renderLicenseSection() {
+  let info;
+  try {
+    info = await AIPrompterLicense.getLicenseInfo();
+  } catch (err) {
+    logger.error('ライセンス情報の読み込みに失敗しました', err);
+    info = { isPro: false, licenseKey: '', reason: 'no_key' };
+  }
+  proActive = info.isPro;
+  const hasKey = !!info.licenseKey;
+
+  document.getElementById('free-status').classList.toggle('hidden', info.isPro);
+  document.getElementById('pro-status').classList.toggle('hidden', !info.isPro);
+  document.getElementById('pro-key').textContent = hasKey ? `Key: ${maskKey(info.licenseKey)}` : '';
+  // キーが無効になった（返金など）ときは、別のキーを入れられるよう入力欄も出す
+  document.getElementById('license-section').classList.toggle('hidden', info.isPro);
+  document.getElementById('deactivate-section').classList.toggle('hidden', !hasKey);
+
+  const notice = document.getElementById('license-notice');
+  if (hasKey && !info.isPro) {
+    notice.textContent = info.reason === 'offline_too_long'
+      ? 'Could not verify your license for over 7 days. Connect to the internet and reopen this popup.'
+      : 'Your license key is no longer active (e.g. refunded). Enter a valid key to use Pro.';
+    notice.classList.remove('hidden');
+  } else {
+    notice.classList.add('hidden');
+  }
+
+  const getPro = document.getElementById('get-pro-link');
+  const checkoutUrl = AIPrompterLicense.getCheckoutUrl('pro');
+  const hasCheckout = /^https:\/\//.test(checkoutUrl);
+  getPro.classList.toggle('hidden', info.isPro || !hasCheckout);
+  if (hasCheckout) getPro.href = checkoutUrl;
+}
+
+function openSettings() {
+  document.getElementById('license-input').value = '';
+  document.getElementById('license-msg').classList.add('hidden');
+  renderLicenseSection().finally(() => showView('settings'));
 }
 
 document.getElementById('settings-btn').addEventListener('click', openSettings);
@@ -184,49 +236,56 @@ document.getElementById('upgrade-btn').addEventListener('click', openSettings);
 
 document.getElementById('activate-btn').addEventListener('click', async () => {
   const key = document.getElementById('license-input').value.trim();
-  const msg = document.getElementById('license-msg');
   const btn = document.getElementById('activate-btn');
 
   if (!key) {
-    msg.textContent = '✗ Please enter your license key.';
-    msg.className = 'license-msg error';
-    msg.classList.remove('hidden');
+    showLicenseMsg('✗ Please enter your license key.', 'error');
     return;
   }
 
   btn.textContent = 'Verifying...';
   btn.disabled = true;
-  msg.classList.add('hidden');
+  document.getElementById('license-msg').classList.add('hidden');
 
-  const valid = await validateKeyWithAPI(key);
-  btn.textContent = 'Activate';
-  btn.disabled = false;
+  let result;
+  try {
+    result = await AIPrompterLicense.activate(key);
+  } catch (err) {
+    logger.error('ライセンスの有効化に失敗しました', err);
+    result = { activated: false, error: 'Something went wrong. Please try again.' };
+  } finally {
+    btn.textContent = 'Activate';
+    btn.disabled = false;
+  }
 
-  if (!valid) {
-    msg.textContent = '✗ Invalid or expired license key.';
-    msg.className = 'license-msg error';
-    msg.classList.remove('hidden');
+  if (!result.activated) {
+    showLicenseMsg(`✗ ${result.error || 'Invalid license key.'}`, 'error');
     return;
   }
 
-  chrome.storage.local.set({ licenseKey: key, proVerified: true }, () => {
-    proActive = true;
-    msg.textContent = '✓ Pro activated! Enjoy unlimited prompts and variables.';
-    msg.className = 'license-msg success';
-    msg.classList.remove('hidden');
-    document.getElementById('license-section').classList.add('hidden');
-    document.getElementById('deactivate-section').classList.remove('hidden');
-    document.getElementById('free-status').classList.add('hidden');
-    document.getElementById('pro-status').classList.remove('hidden');
-  });
+  document.getElementById('license-input').value = '';
+  await renderLicenseSection();
+  showLicenseMsg('✓ Pro activated! Enjoy unlimited prompts.', 'success');
 });
 
-document.getElementById('deactivate-btn').addEventListener('click', () => {
-  if (!confirm('Remove Pro license?')) return;
-  chrome.storage.local.remove(['licenseKey', 'proVerified'], () => {
-    proActive = false;
-    openSettings();
-  });
+document.getElementById('deactivate-btn').addEventListener('click', async () => {
+  if (!confirm('Remove the Pro license from this browser? You can activate it again later.')) return;
+  const btn = document.getElementById('deactivate-btn');
+  btn.disabled = true;
+  try {
+    const result = await AIPrompterLicense.deactivate();
+    if (!result.deactivated) {
+      showLicenseMsg(`✗ ${result.error || 'Could not remove the license.'}`, 'error');
+      return;
+    }
+    await renderLicenseSection();
+    showLicenseMsg('License removed from this browser.', 'success');
+  } catch (err) {
+    logger.error('ライセンスの解除に失敗しました', err);
+    showLicenseMsg('✗ Something went wrong. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 // ---- Add / Save ----
@@ -279,4 +338,11 @@ function esc(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// ほかの画面で状態が変わったら（有効化・返金の検出など）描画し直す
+AIPrompterLicense.onChange(status => {
+  proActive = status.isPro;
+  if (promptsLoaded) renderAll(proActive);
+});
+
 loadPrompts();
+revalidateInBackground();
