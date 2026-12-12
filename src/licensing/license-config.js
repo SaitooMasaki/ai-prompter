@@ -12,13 +12,13 @@
     sandbox: {
       apiBase: 'https://license-api-sandbox.m-masaki-sm.workers.dev',
       checkoutUrls: {
-        pro: 'REPLACE_SANDBOX_PAYMENT_LINK'
+        pro: 'https://buy.stripe.com/test_6oUaEYdUjdSe55N944es00b'
       }
     },
     production: {
       apiBase: 'https://license-api.m-masaki-sm.workers.dev',
       checkoutUrls: {
-        pro: 'REPLACE_PRODUCTION_PAYMENT_LINK'
+        pro: 'https://buy.stripe.com/bJe4gz3972ZMb3R23YeIw03'
       }
     }
   };
