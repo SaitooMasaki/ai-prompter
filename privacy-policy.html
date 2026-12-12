@@ -8,28 +8,71 @@
     body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; line-height: 1.7; color: #333; }
     h1 { font-size: 1.5rem; }
     h2 { font-size: 1.1rem; margin-top: 2em; }
+    h3 { font-size: 1rem; margin-top: 1.5em; }
   </style>
 </head>
 <body>
   <h1>Privacy Policy – AIPrompter</h1>
-  <p><em>Last updated: May 2026</em></p>
+  <p><em>Last updated: 2026-12-12</em></p>
 
-  <h2>Data We Collect</h2>
-  <p>AIPrompter does <strong>not</strong> collect, transmit, or store any personally identifiable information.</p>
+  <h2>Summary</h2>
+  <p>
+    AIPrompter keeps your prompt templates on your device, never reads or sends what you type into AI chats,
+    and uses no analytics or tracking. If you buy Pro, payment is processed by Stripe, and our license server
+    stores only what is needed to issue and check your license key.
+  </p>
 
-  <h2>Prompt Storage</h2>
-  <p>Your prompt templates are saved locally in your browser using Chrome's <code>storage.local</code> API. This data never leaves your device and is not accessible to us or any third party.</p>
+  <h2>Prompt storage</h2>
+  <p>
+    Your prompt templates are saved locally in your browser using Chrome's <code>storage.local</code> API.
+    They never leave your device and are not accessible to us or any third party.
+  </p>
+
+  <h2>Data stored in your browser</h2>
+  <ul>
+    <li><strong>Prompt templates</strong> — the titles and text of your prompts.</li>
+    <li><strong>Pro license</strong> (only if you activate Pro) — your license key, a random installation ID, and the result of the last license check (whether Pro is active and when it was checked).</li>
+  </ul>
+
+  <h2>Pro purchases (Stripe)</h2>
+  <p>
+    AIPrompter Pro is a one-time purchase sold through <a href="https://stripe.com">Stripe</a> on a checkout page hosted by Stripe.
+    Stripe collects and processes your payment details and email address; we never see or store your card details.
+    Please refer to <a href="https://stripe.com/privacy">Stripe's Privacy Policy</a> for details.
+  </p>
+
+  <h3>AIPrompter license server</h3>
+  <p>After checkout, our license server (hosted on Cloudflare Workers) issues your license key. It stores:</p>
+  <ul>
+    <li>Your license key, its status (active / inactive) and the product it belongs to.</li>
+    <li>The email address you used at checkout and the Stripe checkout session and customer IDs, so we can link your key to your purchase (for example, to disable it if the purchase is refunded) and help you if you lose your key.</li>
+    <li>For each browser where you activate the key: a random installation ID, used to enforce the limit of 3 browsers per key.</li>
+  </ul>
+  <p>
+    When you activate Pro, and about once a day afterwards when you open the AIPrompter popup, AIPrompter sends your
+    license key and installation ID to the license server to check that the key is still valid.
+    Your prompts and anything you type into AI chats are never sent to it.
+    If you previously bought Pro through Lemon Squeezy, your existing license key is moved to the same server automatically
+    (during the transition period the server may confirm the key with Lemon Squeezy), so you do not have to re-enter it.
+    License records are kept while your license exists and for as long as needed for accounting and tax obligations.
+  </p>
 
   <h2>Permissions</h2>
-  <p>AIPrompter requests the following permissions:</p>
   <ul>
-    <li><strong>storage</strong>: To save and retrieve your prompt templates locally.</li>
-    <li><strong>Content scripts on AI chat sites</strong>: To detect the "/" character and display the prompt dropdown on ChatGPT, Claude, and Gemini.</li>
+    <li><strong>storage</strong> — to save your prompt templates and Pro license locally.</li>
+    <li><strong>Content scripts on AI chat sites</strong> (ChatGPT, Claude, Gemini) — to detect the "/" character and show the prompt dropdown.</li>
   </ul>
   <p>No data entered in AI chat inputs is read, recorded, or sent anywhere by this extension.</p>
 
-  <h2>Third-Party Services</h2>
-  <p>AIPrompter does not use any third-party analytics, advertising, or tracking services.</p>
+  <h2>Third-party services</h2>
+  <ul>
+    <li>Stripe (Pro payments) — <a href="https://stripe.com/privacy">Stripe's Privacy Policy</a></li>
+    <li>Cloudflare (hosting of the license server) — <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's Privacy Policy</a></li>
+  </ul>
+  <p>AIPrompter does not use any analytics, advertising, or tracking services.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If this policy changes, the updated version will be published at this URL.</p>
 
   <h2>Contact</h2>
   <p>Questions? Reach out via <a href="https://github.com/SaitooMasaki/ai-prompter">GitHub</a>.</p>
